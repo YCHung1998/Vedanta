@@ -551,7 +551,15 @@ def monte_carlo_max_drawdown(backtest_result: dict, n_sim: int = 1000, seed: int
     if not trades_log:
         return {'p50_mdd': 0.0, 'p95_mdd': 0.0, 'p99_mdd': 0.0, 'mean_mdd': 0.0}
 
-    trade_returns = [t.get('return_pct', 0) / 100 for t in trades_log if 'return_pct' in t]
+    # trades_log 使用 'P&L (%)' 欄位，格式為 "5.23%" 字串，需解析
+    def _parse_pnl(t):
+        raw = t.get('P&L (%)', '')
+        try:
+            return float(str(raw).replace('%', '').replace(',', '')) / 100
+        except (ValueError, TypeError):
+            return None
+
+    trade_returns = [v for v in (_parse_pnl(t) for t in trades_log) if v is not None]
     if len(trade_returns) < 2:
         return {'p50_mdd': 0.0, 'p95_mdd': 0.0, 'p99_mdd': 0.0, 'mean_mdd': 0.0}
 
