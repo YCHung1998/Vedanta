@@ -118,6 +118,23 @@ def align_to_interval(dt, interval_sec):
     aligned_ts = ts - (ts % interval_sec)
     return datetime.fromtimestamp(aligned_ts, tz=timezone.utc)
 
+def _confirm_order_filled(client, symbol: str, order_id: str, max_wait_sec: int = 15) -> dict:
+    """
+    輪詢確認訂單已成交，避免因網路問題造成幽靈部位。
+    max_wait_sec 秒內未成交則拋出 RuntimeError。
+    """
+    start = time.time()
+    while time.time() - start < max_wait_sec:
+        try:
+            order = client.fetch_order(order_id, symbol)
+            if order.get('status') == 'closed':
+                return order
+        except Exception as e:
+            print(f"[WARNING] 查詢訂單 {order_id} 失敗：{e}")
+        time.sleep(1)
+    raise RuntimeError(f"訂單 {order_id} 在 {max_wait_sec}s 內未確認成交，請手動檢查持倉")
+
+
 # 主程序
 def auto_trade_futures(symbol="ETH/USDT", interval="1h",
                        usdt_percent_per_order=0.1,  # 每次用餘額的百分比（0.1=10%）

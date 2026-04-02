@@ -1,5 +1,6 @@
 import optuna
 import numpy as np
+from threading import Lock
 import pandas as pd
 from optuna.visualization import plot_optimization_history, plot_param_importances, plot_slice
 from tqdm import tqdm
@@ -49,6 +50,7 @@ class FlexibleStrategyOptimizer:
         self.strategy_config = strategy_config
         self.validate_config()
         self._pp_score_cache = {}
+        self._cache_lock = Lock()
         self.verbose = True  # 添加 verbose 標誌，預設為 True
 
         # 新增：複合指標配置

@@ -528,3 +528,48 @@ def backtest_signals(df: pd.DataFrame,
             'Calmar Ratio' : float(calmar_ratio) if calmar_ratio is not None else 0.00,
         }
     }
+
+
+def monte_carlo_max_drawdown(backtest_result: dict, n_sim: int = 1000, seed: int = 42) -> dict:
+    """
+    Monte Carlo 最大回撤壓力測試。
+    將歷史交易報酬隨機排列 n_sim 次，評估不同入場序列下的最大回撤分佈。
+
+    Args:
+        backtest_result: backtest_signals() 的回傳值
+        n_sim: 模擬次數
+        seed: 隨機種子（確保可重現）
+
+    Returns:
+        dict with keys:
+            'p50_mdd': 中位數最大回撤
+            'p95_mdd': 95th percentile 最差情境回撤
+            'p99_mdd': 99th percentile 最差情境回撤
+            'mean_mdd': 平均最大回撤
+    """
+    trades_log = backtest_result.get('trades_log', [])
+    if not trades_log:
+        return {'p50_mdd': 0.0, 'p95_mdd': 0.0, 'p99_mdd': 0.0, 'mean_mdd': 0.0}
+
+    trade_returns = [t.get('return_pct', 0) / 100 for t in trades_log if 'return_pct' in t]
+    if len(trade_returns) < 2:
+        return {'p50_mdd': 0.0, 'p95_mdd': 0.0, 'p99_mdd': 0.0, 'mean_mdd': 0.0}
+
+    rng = np.random.default_rng(seed)
+    trade_returns = np.array(trade_returns)
+    mdd_samples = []
+
+    for _ in range(n_sim):
+        shuffled = rng.permutation(trade_returns)
+        equity = np.cumprod(1 + shuffled)
+        peak = np.maximum.accumulate(equity)
+        drawdowns = (equity / peak) - 1
+        mdd_samples.append(float(drawdowns.min()))
+
+    mdd_arr = np.array(mdd_samples)
+    return {
+        'p50_mdd': float(np.percentile(mdd_arr, 50)),
+        'p95_mdd': float(np.percentile(mdd_arr, 95)),
+        'p99_mdd': float(np.percentile(mdd_arr, 99)),
+        'mean_mdd': float(mdd_arr.mean()),
+    }

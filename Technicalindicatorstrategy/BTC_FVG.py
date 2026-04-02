@@ -176,6 +176,7 @@ def generate_signals(df: pd.DataFrame, rsi_overbought: int, rsi_oversold: int, a
     df_copy['signal'] = signals
     df_copy['position'] = positions
     df_copy['reason'] = reasons
+    df_copy['signal'] = df_copy['signal'].shift(1).fillna(0).astype(int)
     return df_copy
 
 # =======================

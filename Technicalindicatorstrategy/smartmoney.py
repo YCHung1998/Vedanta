@@ -101,8 +101,8 @@ def detect_smart_money_signals(df: pd.DataFrame,
 
         # --- Exit Conditions ---
         if current_position == 1: # Currently long
-            # Exit if price crosses below Vegas1 EMA OR Main Hull is no longer trending up
-            if (curr_close < curr_vegas1_ema and prev_close >= prev_vegas1_ema) or (curr_main_hull - prev_main_hull <= hma_trend_threshold):
+            # Exit if price crosses below Vegas1 EMA AND Main Hull is no longer trending up
+            if (curr_close < curr_vegas1_ema and prev_close >= prev_vegas1_ema) and (curr_main_hull - prev_main_hull <= hma_trend_threshold):
                 current_position = 0
                 current_bar_signal = -1 # Exit long signal
         elif current_position == -1: # Currently short
